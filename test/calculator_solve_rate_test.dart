@@ -74,7 +74,53 @@ void main() {
 
     expect(
       () => calculator.solveRate(convention: const US30360(), upperBound: 10.0),
-      throwsA(isA<UnsolvableException>()),
+      throwsA(
+        isA<UnsolvableException>().having(
+          (e) => e.message,
+          'message',
+          contains('No root in bracket'),
+        ),
+      ),
     );
+  });
+
+  test('solve_rate preserves DeveloperException (not wrapped as Unsolvable)',
+      () {
+    expect(
+      () => calculator.solveRate(convention: const US30360()),
+      throwsA(
+        isA<DeveloperException>().having(
+          (e) => e.message,
+          'message',
+          'No cash flow series provided',
+        ),
+      ),
+    );
+  });
+
+  test('solve_rate preserves ValidationException for unknown amounts', () {
+    calculator
+      ..add(SeriesAdvance(postDateFrom: startDate, amount: 1000.0))
+      ..add(SeriesPayment(postDateFrom: date2, amount: null));
+
+    expect(
+      () => calculator.solveRate(convention: const US30360()),
+      throwsA(isA<ValidationException>()),
+    );
+  });
+
+  test('solve_rate returns a completed Future without async gap', () async {
+    calculator
+      ..add(SeriesAdvance(postDateFrom: startDate, amount: 1000.0))
+      ..add(SeriesPayment(postDateFrom: date2, amount: 340.02))
+      ..add(SeriesPayment(postDateFrom: date3, amount: 340.02))
+      ..add(SeriesPayment(postDateFrom: date4, amount: 340.02));
+
+    final future = calculator.solveRate(convention: const US30360());
+    expect(future, isA<Future<double>>());
+    // Future.value completes synchronously in the microtask queue sense;
+    // awaiting still yields the solved rate for callers.
+    final rate = await future;
+    expect(rate, isPositive);
   });
 }

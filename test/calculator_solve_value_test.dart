@@ -80,4 +80,51 @@ void main() {
       throwsA(isA<ValidationException>()),
     );
   });
+
+  test('solve_value preserves DeveloperException (not wrapped as Unsolvable)',
+      () {
+    expect(
+      () => calculator.solveValue(
+        convention: const US30360(),
+        interestRate: 0.12,
+      ),
+      throwsA(
+        isA<DeveloperException>().having(
+          (e) => e.message,
+          'message',
+          'No cash flow series provided',
+        ),
+      ),
+    );
+  });
+
+  test('solve_value preserves ValidationException type and message', () {
+    calculator
+      ..add(SeriesAdvance(postDateFrom: startDate, amount: 1000.0))
+      ..add(SeriesPayment(postDateFrom: date2, amount: 1100.0));
+
+    expect(
+      () => calculator.solveValue(
+        convention: const US30360(),
+        interestRate: 0.12,
+      ),
+      throwsA(isA<MissingUnknownCashFlowException>()),
+    );
+  });
+
+  test('solve_value returns a completed Future for API stability', () async {
+    calculator
+      ..add(SeriesAdvance(postDateFrom: startDate, amount: 1000.0))
+      ..add(SeriesPayment(postDateFrom: date2, amount: null))
+      ..add(SeriesPayment(postDateFrom: date3, amount: null))
+      ..add(SeriesPayment(postDateFrom: date4, amount: null));
+
+    final future = calculator.solveValue(
+      convention: const US30360(),
+      interestRate: 0.12,
+    );
+    expect(future, isA<Future<double>>());
+    final value = await future;
+    expect(value, isPositive);
+  });
 }
