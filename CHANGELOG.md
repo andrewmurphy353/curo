@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),  
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- `solveRate` / `solveValue` no longer catch-all and rewrite failures as a generic `UnsolvableException`. Solver failures now surface the original Brent `UnsolvableException` message; validation and developer errors propagate unchanged.
+- Removed pointless `async` on those methods (still return `Future<double>` via `Future.value` for API stability; work remains synchronous CPU-bound).
+
 ## [3.0.3] - 2026-04-01
 
 ### Added
