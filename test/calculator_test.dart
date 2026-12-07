@@ -1,5 +1,3 @@
-import 'dart:mirrors';
-
 import 'package:curo/src/calculator.dart';
 import 'package:test/test.dart';
 
@@ -50,13 +48,7 @@ void main() async {
       final calculator = Calculator(precision: 3)
         ..add(SeriesAdvance(amount: 100.12345));
 
-      final calcIM = reflect(calculator);
-      final seriesSymbol = calcIM.type.instanceMembers.values
-          .firstWhere(
-              (decl) => MirrorSystem.getName(decl.simpleName) == '_series')
-          .simpleName;
-      var value = calcIM.getField(seriesSymbol).reflectee;
-      final advance = value[0] as SeriesAdvance;
+      final advance = calculator.seriesUnderTest[0] as SeriesAdvance;
       expect(advance.amount, 100.123);
     });
   });

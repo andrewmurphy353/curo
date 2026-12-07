@@ -15,6 +15,7 @@ import 'package:curo/src/enums.dart';
 import 'package:curo/src/exceptions.dart';
 import 'package:curo/src/series.dart';
 import 'package:curo/src/utils.dart';
+import 'package:meta/meta.dart';
 
 /// The [Calculator] class performs financial calculations on cash flow series,
 /// including solving for effective interest rates and unknown cash flow amounts.
@@ -96,6 +97,10 @@ class Calculator {
       (throw DeveloperException(
         'Call solveRate() or solveValue() before accessing profile.',
       ));
+
+  /// Unmodifiable view of the series list for unit tests (e.g. rounding on [add]).
+  @visibleForTesting
+  List<Series> get seriesUnderTest => List.unmodifiable(_series);
 
   /// Adds a cash flow [series] to the calculator.
   ///
