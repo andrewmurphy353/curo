@@ -12,8 +12,17 @@ permissions:
   pages: write
   id-token: write
 
+# One production deploy at a time; do not cancel an in-progress deploy.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
-  deploy:
+  # Upload and deploy must be separate jobs. deploy-pages lists artifacts as soon
+  # as it starts; in the same job as upload-pages-artifact that listing is often
+  # still empty (actions/deploy-pages#451), which fails with
+  # "No artifacts named github-pages were found".
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -54,6 +63,13 @@ jobs:
         with:
           path: _site/
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
