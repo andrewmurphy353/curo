@@ -131,4 +131,54 @@ void main() {
       ]);
     });
   });
+
+  group('assignFactors - missing advances', () {
+    test('payment-only profile throws MissingAdvanceCashFlowException', () {
+      final convention = MockConvention(usePostDates: true);
+      final profile = buildTestProfile([
+        SeriesPayment(postDateFrom: startDate, amount: 100.0),
+        SeriesPayment(postDateFrom: date2, amount: 100.0),
+      ], convention);
+
+      expect(
+        () => assignFactors(profile: profile, convention: convention),
+        throwsA(isA<MissingAdvanceCashFlowException>()),
+      );
+    });
+
+    test('charge-only profile throws MissingAdvanceCashFlowException', () {
+      final convention = MockConvention(
+        usePostDates: true,
+        includeNonFinancingFlows: true,
+      );
+      final profile = buildTestProfile([
+        SeriesCharge(postDateFrom: startDate, amount: 25.0),
+        SeriesCharge(postDateFrom: date2, amount: 10.0),
+      ], convention);
+
+      expect(
+        () => assignFactors(profile: profile, convention: convention),
+        throwsA(isA<MissingAdvanceCashFlowException>()),
+      );
+    });
+
+    test(
+      'payment-only XIRR profile throws MissingAdvanceCashFlowException',
+      () {
+        final convention = MockConvention(
+          usePostDates: true,
+          useXirrMethod: true,
+        );
+        final profile = buildTestProfile([
+          SeriesPayment(postDateFrom: startDate, amount: 100.0),
+          SeriesPayment(postDateFrom: date2, amount: 100.0),
+        ], convention);
+
+        expect(
+          () => assignFactors(profile: profile, convention: convention),
+          throwsA(isA<MissingAdvanceCashFlowException>()),
+        );
+      },
+    );
+  });
 }

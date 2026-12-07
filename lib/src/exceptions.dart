@@ -72,3 +72,14 @@ final class MixedUnknownCashFlowsException extends ValidationException {
           'one type can have an unknown amount.',
         );
 }
+
+/// Thrown when a cash flow profile contains no advances.
+///
+/// At least one advance is required to establish the drawdown date used when
+/// assigning day count factors.
+final class MissingAdvanceCashFlowException extends ValidationException {
+  MissingAdvanceCashFlowException()
+      : super(
+          'At least one advance is required in the cash flow profile.',
+        );
+}
