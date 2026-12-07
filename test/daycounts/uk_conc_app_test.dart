@@ -161,9 +161,10 @@ void main() {
         DateTime.utc(2023, 11, 20),
         DateTime.utc(2024, 1, 15),
       );
+      // Residual from 20 Dec: 12 days in 2023 (incl. 31 Dec) + 14 in 2024
       expect(factor.primaryPeriodFraction,
-          closeTo(1 / 12 + 11 / 365 + 14 / 366, 1e-10));
-      expect(factor.toString(), 't = 1/12 + 11/365 + 14/366 = 0.15172169');
+          closeTo(1 / 12 + 12 / 365 + 14 / 366, 1e-10));
+      expect(factor.toString(), 't = 1/12 + 12/365 + 14/366 = 0.15446141');
     });
   });
 
@@ -226,9 +227,10 @@ void main() {
         DateTime.utc(2023, 12, 2),
         DateTime.utc(2024, 1, 5),
       );
+      // Residual from 30 Dec: 2 days in 2023 (incl. 31 Dec) + 4 in 2024
       expect(factor.primaryPeriodFraction,
-          closeTo(4 / 52 + 1 / 365 + 4 / 366, 1e-10));
-      expect(factor.toString(), 't = 4/52 + 1/365 + 4/366 = 0.09059176');
+          closeTo(4 / 52 + 2 / 365 + 4 / 366, 1e-10));
+      expect(factor.toString(), 't = 4/52 + 2/365 + 4/366 = 0.09333149');
     });
   });
 

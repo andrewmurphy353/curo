@@ -141,9 +141,10 @@ class UKConcApp extends Convention {
       }
       // else: no residual -> add nothing
     } else {
-      // Remaining to year end
+      // Remaining to year end (inclusive of 31 Dec), matching Actual/ISDA
+      // year-split semantics so residual days equal actualDays(wholePeriodEnd, end).
       final yearEnd = DateTime.utc(wholePeriodEnd.year, 12, 31);
-      var daysRemaining = yearEnd.difference(wholePeriodEnd).inDays;
+      var daysRemaining = yearEnd.difference(wholePeriodEnd).inDays + 1;
       if (daysRemaining > 0) {
         final daysInYear = isLeapYear(wholePeriodEnd.year) ? 366 : 365;
         factor += daysRemaining / daysInYear;
