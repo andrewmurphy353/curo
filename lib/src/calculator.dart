@@ -138,18 +138,22 @@ class Calculator {
   /// invalid upperBound).
   ///
   /// An [UnsolvableException] is thrown if no rate can be found within bounds.
+  /// Other failures (e.g. [DeveloperException], [ValidationException]) propagate
+  /// unchanged rather than being rewritten as [UnsolvableException].
   ///
   /// Notes:
   /// - If [solveValue] was called previously, reuses the existing profile but
   ///   re-applies day count factors using the new [convention].
   /// - For [USAppendixJ], the returned rate is the annualized effective rate
   ///   (periodic rate × [DayCountTimePeriod.periodsInYear]).
+  /// - Returns a [Future] for public API stability; the solve itself is currently
+  ///   synchronous CPU-bound work (completed via [Future.value]).
   Future<double> solveRate({
     required Convention convention,
     double upperBound = 10.0,
     double tolerance = 1e-8,
     DateTime? startDate,
-  }) async {
+  }) {
     if (_series.isEmpty) {
       throw DeveloperException('No cash flow series provided');
     }
@@ -169,23 +173,19 @@ class Calculator {
     double nfvFunc(double r) =>
         nfv(profiled: profile, rate: r, convention: convention);
 
-    try {
-      double result = brentSolve(
-        f: nfvFunc,
-        a: -0.999,
-        b: upperBound,
-        tolerance: tolerance,
-      );
+    double result = brentSolve(
+      f: nfvFunc,
+      a: -0.999,
+      b: upperBound,
+      tolerance: tolerance,
+    );
 
-      // Convert back to *annual rate*, except for days
-      if (convention is USAppendixJ &&
-          convention.timePeriod != DayCountTimePeriod.day) {
-        result *= convention.timePeriod.periodsInYear;
-      }
-      return result;
-    } catch (e) {
-      throw UnsolvableException('No interest rate found within bounds');
+    // Convert back to *annual rate*, except for days
+    if (convention is USAppendixJ &&
+        convention.timePeriod != DayCountTimePeriod.day) {
+      result *= convention.timePeriod.periodsInYear;
     }
+    return Future<double>.value(result);
   }
 
   /// Solves for one or more unknown payment or advance cash flow amounts to achieve
@@ -208,6 +208,8 @@ class Calculator {
   /// no unknowns).
   ///
   /// An [UnsolvableException] is thrown if no amount can be found to achieve NFV = 0.
+  /// Other failures (e.g. [DeveloperException], [ValidationException]) propagate
+  /// unchanged rather than being rewritten as [UnsolvableException].
   ///
   /// Notes:
   /// - For USAppendixJ, converts the interest rate to periodic by dividing by
@@ -215,12 +217,14 @@ class Calculator {
   /// - The returned value is the raw amount before applying weightings. For weighted
   ///   payments, multiply by each series' `weighting` to get the final amount, for
   ///   instance when building bespoke Amortisation or APR schedules.
+  /// - Returns a [Future] for public API stability; the solve itself is currently
+  ///   synchronous CPU-bound work (completed via [Future.value]).
   Future<double> solveValue({
     required Convention convention,
     required double interestRate,
     double tolerance = 1e-8,
     DateTime? startDate,
-  }) async {
+  }) {
     if (_series.isEmpty) {
       throw DeveloperException('No cash flow series provided');
     }
@@ -250,32 +254,22 @@ class Calculator {
           trialBaseValue: baseValue,
         );
 
-    try {
-      final baseValue = brentSolve(
-        f: nfvFunc,
-        a: -1e10,
-        b: 1e10,
-        tolerance: tolerance,
-      );
+    final baseValue = brentSolve(
+      f: nfvFunc,
+      a: -1e10,
+      b: 1e10,
+      tolerance: tolerance,
+    );
 
-      // Return the amount for a single unknown with weighting = 1.0
-      final result = gaussRound(baseValue, precision);
-      _profile = updateUnknowns(
-        profiled: profiled,
-        perUnitAmount: result,
-        precision: precision,
-      );
+    // Return the amount for a single unknown with weighting = 1.0
+    final result = gaussRound(baseValue, precision);
+    _profile = updateUnknowns(
+      profiled: profiled,
+      perUnitAmount: result,
+      precision: precision,
+    );
 
-      return result;
-    } catch (e) {
-      // Coverage note: UnsolvableException in solveValue is unreachable
-      // due to validation ensuring monotonic NFV with root in bracket.
-      // Convergence failure impossible within valid precision (0-4).
-      // coverage:ignore-start
-      throw UnsolvableException(
-          'No amount found that satisfies the given rate');
-      // coverage:ignore-end
-    }
+    return Future<double>.value(result);
   }
 
   /// Builds an amortisation schedule or APR proof schedule from the last
