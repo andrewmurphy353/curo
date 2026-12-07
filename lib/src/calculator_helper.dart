@@ -179,11 +179,15 @@ List<CashFlowWithFactor> assignFactors({
     }
   }
 
+  if (drawdownDate == null) {
+    throw MissingAdvanceCashFlowException();
+  }
+
   if (convention.useXirrMethod) {
     // Drawdown XIRR mode - compute factor from drawdown to each cash flow date
     for (final cf in profile) {
       final currentDate = convention.usePostDates ? cf.postDate : cf.valueDate;
-      final factor = convention.computeFactor(drawdownDate!, currentDate);
+      final factor = convention.computeFactor(drawdownDate, currentDate);
       withFactors.add(CashFlowWithFactor(cashFlow: cf, factor: factor));
     }
   } else {
@@ -193,7 +197,7 @@ List<CashFlowWithFactor> assignFactors({
       final currentDate = convention.usePostDates ? cf.postDate : cf.valueDate;
 
       final factor =
-          (previousDate == null || !currentDate.isAfter(drawdownDate!))
+          (previousDate == null || !currentDate.isAfter(drawdownDate))
               ? convention.computeFactor(currentDate, currentDate)
               : convention.computeFactor(previousDate, currentDate);
 

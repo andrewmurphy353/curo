@@ -63,4 +63,15 @@ void main() {
       );
     }
   });
+  test('MissingAdvanceCashFlowException message', () {
+    try {
+      throw MissingAdvanceCashFlowException();
+    } catch (e) {
+      expect(
+        e.toString(),
+        'Invalid input: At least one advance is required in the '
+        'cash flow profile.',
+      );
+    }
+  });
 }
